@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Francesco Saccullo
+// SPDX-License-Identifier: Apache-2.0
 "use strict";
 
 // Fit robust targets in two stages so prolific creators do not dominate a format.
@@ -38,6 +40,23 @@ function fitStyle(references) {
   return profile;
 }
 
+function fitStoryStyle(references) {
+  const measured = references.filter((ref) => Number.isSafeInteger(ref.storyViews) && ref.storyViews >= 0);
+  if (!measured.length) return fitStyle(references);
+  const byCreator = new Map();
+  for (const ref of measured) {
+    if (!byCreator.has(ref.creator)) byCreator.set(ref.creator, []);
+    byCreator.get(ref.creator).push(ref);
+  }
+  const selected = [];
+  for (const group of byCreator.values()) {
+    group.sort((a, b) => b.storyViews - a.storyViews);
+    const cutoff = group[Math.min(group.length, 3) - 1].storyViews;
+    selected.push(...group.filter((ref) => ref.storyViews >= cutoff));
+  }
+  return { ...fitStyle(selected), measuredStories: measured.length };
+}
+
 function styleFit(metrics, style) {
   // Log distance treats deviations above and below the reference pace symmetrically.
   const pace = Math.abs(Math.log((metrics.cutRate + 1) / (style.cutRate + 1)));
@@ -57,4 +76,4 @@ function pausesToShorten(silences, style) {
     .filter(({ start, end }) => end - start >= 0.45);
 }
 
-module.exports = { fitStyle, referenceMetrics, styleFit, pausesToShorten };
+module.exports = { fitStyle, fitStoryStyle, referenceMetrics, styleFit, pausesToShorten };

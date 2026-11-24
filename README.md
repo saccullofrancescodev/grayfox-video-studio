@@ -57,28 +57,10 @@ The repository contains the current source. Historical Windows executables are
 stored as GitHub Release assets rather than committed to Git. See
 [`VERSIONS.md`](./VERSIONS.md) for the exact archive inventory and limitations.
 
-## Grayfox per Premiere (anteprima Windows)
+## Grayfox per Premiere
 
-Il pannello propone Story Clips e primi montaggi. Un profilo per formato apprende la frequenza dei cambi visivi, la durata tipica delle inquadrature e le pause da export video locali. Riconosce cambi d’immagine anche quando dipendono dal gameplay. I profili descrivono i riferimenti scelti: per valutare la retention servono dati di pubblico separati.
+**Un plugin open source di Francesco Saccullo (Miura).** Il pannello Windows propone clip e primi montaggi per challenge Souls, critica breve e gaming comico. I tre formati hanno anche una variante per le Stories Instagram. Per dare priorità ai riferimenti verticali puoi inserire le visualizzazioni dagli Insights.
 
-1. Installa Node.js 22 o successivo e rendi disponibili FFmpeg e FFprobe nel PATH, oppure indica i binari con `GRAYFOX_FFMPEG_PATH` e `GRAYFOX_FFPROBE_PATH`. Per la valutazione visiva puoi usare Ollama come descritto sopra.
-2. Dalla cartella del repository esegui `npm run premiere`. Il terminale fornisce un codice valido per quella sessione. Il motore ascolta sul solo loopback di Windows.
-3. In UXP Developer Tool usa **Add Plugin**, seleziona `premiere/manifest.json` e caricalo in Premiere. Apri **Grayfox** e incolla il codice. Premiere 25.6+ supporta analisi e marcatori. **Crea sequenza** usa le subclip di Premiere 26.3+.
-4. Importa nel progetto gli export di riferimento che puoi usare per questo scopo. Seleziona uno o più video dello stesso creator, indica un nome per il profilo (es. *Highlight gaming*) e il creator, poi premi **Impara dai video selezionati**. Ripeti con altri creator mantenendo lo stesso nome profilo. La stessa identica copia conta una volta per profilo. I nomi non distinguono maiuscole e minuscole.
-5. Seleziona un singolo master locale, indica direzione e durata, poi scegli **Trova Story Clips** o **Proponi un primo montaggio**. Il campo profilo vuoto usa l’analisi standard. Ogni proposta mostra intervalli e durata effettiva. Conferma **Aggiungi marcatori** o **Crea sequenza** per applicarla. Il montaggio crea estratti con audio e video nel bin della sorgente e li dispone in una nuova sequenza.
+Segui la [guida del plugin](./premiere/README.md) per avviare il motore locale e caricare il pannello. Con Git installato, `npm run pack:premiere` crea `grayfox-premiere-source.zip` usando i file dell’ultimo commit. L’archivio contiene il pannello, il motore necessario, le istruzioni e i crediti.
 
-Il motore salva impronte dei file, nomi di creator e profilo, e misure aggregate in `~/.grayfox/premiere-styles.json`. Calcola la mediana dei video per creator e poi la mediana fra creator. L’affinità di ritmo e silenzio contribuisce per il 40% alla selezione insieme al punteggio editoriale di Grayfox. Per il primo montaggio, la durata tipica delle inquadrature orienta le finestre candidate e la pausa tipica orienta l’accorciamento dei silenzi. L’analisi usa il primo flusso audio del file. Usa master completi a frame rate costante, con interpretazione e velocità originali.
-
-Dopo `npm ci`, esegui `npm run test:premiere` per verificare apprendimento, deduplicazione e selezione su file video generati, oltre al collegamento locale. Per il collaudo in Premiere, prova una registrazione con parlato e controlla il primo e l’ultimo frame e il sincronismo audio della sequenza creata.
-
-### Riferimenti dei tre formati editoriali
-
-In **Montaggio → Formato editoriale** puoi scegliere una direzione e aggiungere le tue indicazioni. Ogni formato funziona anche al primo avvio, con il campo **Profilo di montaggio** vuoto. La direzione guida la proposta del modello visivo, mentre il tono entra anche nella selezione basata su scene e audio. Un profilo addestrato con il pulsante **Impara dai video selezionati** può aggiungere le misure dei tuoi riferimenti locali.
-
-| Formato | Esempi pubblici di riferimento | Direzione editoriale |
-| --- | --- | --- |
-| Challenge Souls · Iron Pineapple | [Elden Ring senza attaccare, circa 12,6 milioni di visualizzazioni](https://www.youtube.com/watch?v=yKoJQhB1JAk) e [la run a livello 1, circa 9,7 milioni](https://www.youtube.com/watch?v=lTpR6V6wLYc) | Far capire la regola, selezionare l’ostacolo che impone un cambio di strategia e mostrarne l’esito. |
-| Essay breve · videogamedunkey | [Game Critics, circa 17,6 milioni](https://www.youtube.com/watch?v=lG2dXobAXLI) e [Difficulty in Videogames, circa 16,3 milioni](https://www.youtube.com/watch?v=A4_auMe1HsY) | Sostenere una tesi con una scena precisa e dare il tempo di vedere la prova prima del commento successivo. |
-| Gaming comico · Let’s Game It Out | [Planet Coaster, circa 42 milioni](https://www.youtube.com/watch?v=BvEKky9N1tQ) e [Raft, circa 37,1 milioni](https://www.youtube.com/watch?v=2-uQ70LZEyc) | Rendere comprensibile la meccanica, mostrare come l’esperimento la porta all’assurdo e conservare la reazione. |
-
-La selezione del 24 novembre 2026 usa i conteggi pubblici indicizzati e la pertinenza al formato. Le indicazioni di montaggio sono proposte editoriali. Il tempo di visione e la durata media effettiva richiedono i [rapporti di YouTube Analytics](https://support.google.com/youtube/answer/9313698). I video elencati sono riferimenti per la visione. L’addestramento statistico usa gli export locali scelti per quel fine.
+La [licenza Apache 2.0](./premiere/LICENSE) si applica al plugin e ai moduli elencati nella [guida](./premiere/README.md#licenza-e-crediti). Per l’attribuzione vedi [NOTICE](./premiere/NOTICE) e i [metadati di citazione](./premiere/CITATION.cff).

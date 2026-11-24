@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Francesco Saccullo
+// SPDX-License-Identifier: Apache-2.0
 "use strict";
 
 const http = require("node:http");
@@ -10,7 +12,7 @@ const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
 const { createLocalAi } = require("../electron/local-ai.cjs");
 const { measureSignals } = require("../electron/media-signals.cjs");
-const { referenceMetrics, fitStyle } = require("../electron/edit-style.cjs");
+const { referenceMetrics, fitStyle, fitStoryStyle } = require("../electron/edit-style.cjs");
 
 const exec = promisify(execFile);
 const port = 41789;
@@ -55,20 +57,36 @@ async function runJob(kind, input, dbPath) {
     if (err.code !== "ENOENT") throw err;
     records = [];
   }
-  const refs = records.filter((ref) => ref.profile === profile);
+  const story = input.story === true;
+  const fit = story ? fitStoryStyle : fitStyle;
+  const refs = records.filter((ref) => ref.profile === profile && (ref.story === true) === story);
   if (kind === "train") {
     const creator = label(input.creator, true);
     if (!Array.isArray(input.files) || !input.files.length) throw Error("Seleziona i video di riferimento.");
+    const views = input.storyViews;
+    if (views != null && (!story || input.files.length !== 1 || !Number.isSafeInteger(views) || views < 0)) {
+      throw Error("Per inserire le visualizzazioni seleziona una sola Story e usa un numero intero positivo o zero.");
+    }
     const added = [];
+    let updated = 0;
     for (const entry of new Set(input.files)) {
       const file = await localFile(entry);
       const id = await digest(file);
-      if (refs.concat(added).some((ref) => ref.id === id)) continue;
+      const existing = refs.concat(added).find((ref) => ref.id === id);
+      if (existing) {
+        if (views != null && existing.creator !== creator) throw Error("Questa Story è già associata a un’altra fonte nel profilo.");
+        if (views != null && existing.storyViews !== views) {
+          existing.storyViews = views;
+          updated++;
+        }
+        continue;
+      }
       const { duration } = await inspect(file);
       const { sceneTimes, silences, hasAudio } = await measureSignals(tool("ffmpeg"), file, duration);
-      added.push({ profile, creator, id, ...referenceMetrics(duration, sceneTimes, silences, hasAudio) });
+      added.push({ profile, creator, id, ...(story ? { story: true, storyViews: views ?? null } : {}),
+        ...referenceMetrics(duration, sceneTimes, silences, hasAudio) });
     }
-    if (added.length) {
+    if (added.length || updated) {
       await fs.mkdir(path.dirname(dbPath), { recursive: true });
       const temp = dbPath + "." + randomUUID() + ".tmp";
       try {
@@ -76,15 +94,18 @@ async function runJob(kind, input, dbPath) {
         await fs.rename(temp, dbPath);
       } finally { await fs.rm(temp, { force: true }); }
     }
-    return { added: added.length, style: fitStyle([...refs, ...added]) };
+    return { added: added.length, updated, style: fit([...refs, ...added]) };
   }
-  const style = fitStyle(refs);
+  if (story && (!Number.isFinite(input.targetLength) || input.targetLength < 3 || input.targetLength > 60)) {
+    throw Error("Per una singola Story scegli una durata fra 3 e 60 secondi.");
+  }
+  const style = fit(refs);
   if (profile && !style) throw Error("Profilo sconosciuto. Aggiungi riferimenti oppure lascia vuoto il nome del profilo.");
   const file = await localFile(input.file);
   const media = await inspect(file);
   const analysis = await analyzeVideo(null, { sourcePath: file, targetLength: input.targetLength,
     mode: input.mode, direction: input.direction, tone: cleanText(input.tone, "", 100),
-    finalUse: input.mode === "edit" ? "First cut" : "Story clip" }, style);
+    finalUse: story ? "Vertical Instagram Story" : input.mode === "edit" ? "First cut" : "Story clip" }, style);
   return { ...analysis, fps: media.fps, style };
 }
 

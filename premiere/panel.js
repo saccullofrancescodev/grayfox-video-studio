@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Francesco Saccullo
+// SPDX-License-Identifier: Apache-2.0
 "use strict";
 
 const ppro = require("premierepro");
@@ -66,7 +68,8 @@ async function selection() {
 
 function description(style) {
   const audio = style.quietRatio === null ? "" : " · silenzio " + Math.round(style.quietRatio * 100) + "% · pausa tipica " + seconds(style.pauseSeconds);
-  return style.videos + " video (" + style.creators.join(", ") + ") · " + style.cutRate.toFixed(1)
+  const sample = style.measuredStories ? style.videos + " Stories selezionate su " + style.measuredStories + " con visualizzazioni" : style.videos + " video";
+  return sample + " · " + (style.creators.length === 1 ? "1 fonte" : style.creators.length + " fonti") + " · " + style.cutRate.toFixed(1)
     + " cambi visivi/min · inquadratura tipica " + seconds(style.shotSeconds) + audio;
 }
 
@@ -74,11 +77,17 @@ async function train() {
   const clips = await selection();
   const creator = $("creator").value.trim();
   const profile = $("profile").value.trim();
-  if (!creator || !profile) throw Error("Indica il nome del profilo e il creator dei riferimenti.");
+  if (!creator || !profile) throw Error("Indica il nome del profilo e un alias per la fonte.");
+  const story = formats[$("format").value]?.story === true;
+  const count = story ? $("story-views").value.trim() : "";
+  if (count && (!/^\d+$/.test(count) || !Number.isSafeInteger(Number(count)) || clips.length !== 1)) {
+    throw Error("Inserisci le visualizzazioni come numero intero e seleziona una sola Story.");
+  }
   $("results").textContent = "";
-  status("Misuro i riferimenti di " + creator + "…");
-  const result = await job("train", { profile, creator, files: clips.map((s) => s.file) });
-  status("Nuovi riferimenti: " + result.added + ". " + description(result.style));
+  status("Misuro i riferimenti selezionati…");
+  const result = await job("train", { profile, creator, story, storyViews: count === "" ? null : Number(count), files: clips.map((s) => s.file) });
+  if (story) $("story-views").value = "";
+  status((result.updated ? "Visualizzazioni aggiornate. " : "Nuovi riferimenti: " + result.added + ". ") + description(result.style));
 }
 
 function transaction(project, title, build) {
@@ -120,7 +129,21 @@ async function addMarkers(source, ranges, fps, title, note) {
   status("Marcatori disponibili sul clip sorgente.");
 }
 
-async function createSequence(source, ranges, fps, title) {
+async function setStoryFrame(project, sequence) {
+  const settings = await sequence.getSettings();
+  const rect = await settings.getVideoFrameRect();
+  rect.width = 1080;
+  rect.height = 1920;
+  const square = ppro.Constants.PixelAspectRatio.SQUARE.toString();
+  if (!await settings.setVideoFrameRect(rect) || !await settings.setVideoPixelAspectRatio(square)) {
+    throw Error("Premiere non ha accettato il formato verticale.");
+  }
+  transaction(project, "Grayfox · Story verticale", (add) => add(sequence.createSetSettingsAction(settings)));
+  const actual = await sequence.getFrameSize();
+  if (actual.width !== 1080 || actual.height !== 1920) throw Error("Le dimensioni della Story non corrispondono a 1080 × 1920.");
+}
+
+async function createSequence(source, ranges, fps, title, story = false) {
   const times = await checkedRanges(source, ranges, fps);
   const { project, clip, item } = source;
   const parent = await item.getParentBin();
@@ -136,6 +159,7 @@ async function createSequence(source, ranges, fps, title) {
     if (clips.some((sub) => !sub)) throw Error("Premiere non ha restituito tutti gli estratti.");
     sequence = await project.createSequenceFromMedia(title, clips, parent);
     if (!sequence) throw Error("Premiere non ha creato la sequenza.");
+    if (story) await setStoryFrame(project, sequence);
     const expected = times.reduce((sum, r) => sum + r.end.seconds - r.start.seconds, 0);
     if (Math.abs((await sequence.getEndTime()).seconds - expected) > 1.01 / fps) throw Error("La durata della sequenza non corrisponde ai tagli proposti.");
   } catch (err) {
@@ -155,7 +179,7 @@ function line(parent, tag, content) {
   return el;
 }
 
-function showProposal(source, ranges, fps, title, note) {
+function showProposal(source, ranges, fps, title, note, story = false) {
   const card = document.createElement("div");
   card.className = "result";
   $("results").appendChild(card);
@@ -165,7 +189,7 @@ function showProposal(source, ranges, fps, title, note) {
   const button = line(card, "button", "Aggiungi marcatori");
   button.onclick = () => perform(() => addMarkers(source, ranges, fps, title, note));
   if (typeof source.clip.createSubClipAction === "function") {
-    line(card, "button", "Crea sequenza").onclick = () => perform(() => createSequence(source, ranges, fps, title));
+    line(card, "button", story ? "Crea Story 9:16" : "Crea sequenza").onclick = () => perform(() => createSequence(source, ranges, fps, title, story));
   } else {
     line(card, "p", "La creazione della sequenza dagli estratti richiede Premiere 26.3 o successivo.");
   }
@@ -184,6 +208,18 @@ const formats = {
     tone: "funny, reveal",
     brief: "Mostra come funziona normalmente la meccanica, poi il primo esperimento assurdo. Conserva la conseguenza più sorprendente e lascia spazio alla reazione.",
   },
+  storyChallenge: {
+    story: true, tone: "action, clear",
+    brief: "Racconta un solo tentativo. Apri sul vincolo della sfida e mantieni visibili boss, schivata decisiva ed esito. Conserva la continuità dell’azione.",
+  },
+  storyEssay: {
+    story: true, tone: "thoughtful, clear",
+    brief: "Parti da un dettaglio che si vede sullo schermo. Accosta la tesi al momento che la dimostra e chiudi con la conseguenza per chi gioca.",
+  },
+  storyComedy: {
+    story: true, tone: "funny, reveal",
+    brief: "Scegli una gag comprensibile anche a chi arriva ora. Mantieni insieme l’aspettativa, il gesto che la ribalta e la prima reazione. Chiudi sulla battuta.",
+  },
 };
 
 function editorialBrief() {
@@ -192,6 +228,7 @@ function editorialBrief() {
   return {
     direction: [format?.brief, custom].filter(Boolean).join("\n"),
     tone: format?.tone || "",
+    story: format?.story === true,
   };
 }
 
@@ -200,27 +237,33 @@ async function analyze(mode) {
   if (clips.length !== 1) throw Error("Seleziona un solo video da montare.");
   const targetLength = Number($("duration").value);
   if (!Number.isFinite(targetLength) || targetLength < 3) throw Error("Indica una durata di almeno tre secondi.");
+  const brief = editorialBrief();
+  if (brief.story && targetLength > 60) throw Error("Per una singola Story scegli una durata fino a 60 secondi.");
   const [source] = clips;
   $("results").textContent = "";
   status("Analisi di " + source.item.name + "…");
-  const res = await job("analyze", { mode, targetLength, file: source.file, ...editorialBrief(), profile: $("profile").value.trim() });
+  const res = await job("analyze", { mode, targetLength, file: source.file, ...brief, profile: $("profile").value.trim() });
   const provider = res.provider === "ollama-vision" ? res.model : "segnali video e audio";
   status(source.item.name + " · " + provider + (res.style ? " · " + description(res.style) : ""));
   if (mode === "edit") {
     if (!res.editPlan.segments.length) throw Error("Nessun segmento montabile trovato per la durata richiesta.");
     showProposal(source, res.editPlan.segments, res.fps, "Grayfox · primo montaggio", "Durata proposta " + seconds(res.editPlan.outputDuration)
-      + " su " + seconds(targetLength) + " richiesti." + (res.style ? " Ritmo di riferimento: " + seconds(res.style.shotSeconds) + " per inquadratura." : ""));
+      + " su " + seconds(targetLength) + " richiesti." + (res.style ? " Ritmo di riferimento: " + seconds(res.style.shotSeconds) + " per inquadratura." : ""), brief.story);
   } else {
     for (const c of res.candidates) {
       const fit = res.style ? " · Affinità " + c.styleFit + "/100 · " + c.metrics.cutRate.toFixed(1) + " cambi/min nel segmento, "
         + res.style.cutRate.toFixed(1) + " nel profilo" : "";
-      showProposal(source, [c], res.fps, "Grayfox · " + c.title, c.note + " · Punteggio " + c.score + "/100" + fit);
+      showProposal(source, [c], res.fps, "Grayfox · " + c.title, c.note + " · Punteggio " + c.score + "/100" + fit, brief.story);
     }
   }
 }
 
 function bind() {
-  $("format").onchange = () => { $("format-brief").textContent = formats[$("format").value]?.brief || ""; };
+  $("format").onchange = () => {
+    const format = formats[$("format").value];
+    $("format-brief").textContent = format?.brief || "";
+    $("story-metrics").hidden = !format?.story;
+  };
   $("format").onchange();
   $("train").onclick = () => perform(train);
   $("clips").onclick = () => perform(() => analyze("clips"));

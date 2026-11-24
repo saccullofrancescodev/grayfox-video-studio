@@ -9,6 +9,7 @@
   "scripts": {
     "start": "electron .",
     "premiere": "node scripts/premiere.cjs",
+    "pack:premiere": "git archive --format=zip --prefix=grayfox-premiere/ --output=grayfox-premiere-source.zip HEAD premiere scripts/premiere.cjs electron/edit-planner.cjs electron/edit-style.cjs electron/local-ai.cjs electron/media-signals.cjs",
     "test:premiere": "node --test scripts/premiere.test.cjs",
     "preview": "node scripts/preview-server.cjs",
     "deploy:update-local": "electron scripts/deploy-local-update.cjs",

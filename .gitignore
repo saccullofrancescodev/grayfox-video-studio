@@ -4,3 +4,4 @@ release/
 tmp/
 *.log
 .DS_Store
+/grayfox-premiere-source.zip

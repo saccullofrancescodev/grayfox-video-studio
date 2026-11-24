@@ -1,7 +1,9 @@
 <!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Francesco Saccullo
+     SPDX-License-Identifier: Apache-2.0 -->
 <html lang="it">
 <head>
-<meta charset="utf-8"><title>Grayfox</title>
+<meta charset="utf-8"><meta name="author" content="Francesco Saccullo"><title>Grayfox</title>
 <style>
 body { padding: 16px; overflow: auto; color: var(--uxp-host-text-color); font-family: system-ui, sans-serif; }
 section { margin-bottom: 20px; }
@@ -18,28 +20,36 @@ button:focus, input:focus, textarea:focus { outline: 2px solid #c41e1e; }
 <script src="panel.js" defer></script>
 </head>
 <body>
+<header><strong>Grayfox</strong><p>Un plugin di Francesco Saccullo (Miura)</p></header>
 <section>
 <label for="token">Codice di collegamento Grayfox</label>
 <input id="token" type="password" placeholder="Dal terminale del motore locale">
+<label for="format">Formato editoriale</label>
+<select id="format">
+  <option value="custom" selected>Personalizzato</option>
+  <option value="challenge">Challenge Souls</option>
+  <option value="essay">Critica breve</option>
+  <option value="comedy">Gaming comico</option>
+  <option value="storyChallenge">Story · Challenge Souls</option>
+  <option value="storyEssay">Story · Critica breve</option>
+  <option value="storyComedy">Story · Gaming comico</option>
+</select>
+<div id="format-brief"></div>
 <label for="profile">Profilo di montaggio</label>
 <input id="profile" placeholder="Es. Highlight gaming · vuoto per analisi standard">
 </section>
 <section>
 <h2>Riferimenti</h2>
-<label for="creator">Creator dei video selezionati nel progetto</label>
-<input id="creator" placeholder="Nome del creator">
+<label for="creator">Alias della fonte dei riferimenti</label>
+<input id="creator" placeholder="Es. Canale A">
+<div id="story-metrics" hidden>
+<label for="story-views">Visualizzazioni della singola Story dagli Insights (facoltative)</label>
+<input id="story-views" type="number" min="0" step="1" placeholder="Es. 1200">
+</div>
 <button id="train">Impara dai video selezionati</button>
 </section>
 <section>
 <h2>Montaggio</h2>
-<label for="format">Formato editoriale</label>
-<select id="format">
-  <option value="custom" selected>Personalizzato</option>
-  <option value="challenge">Challenge Souls · Iron Pineapple</option>
-  <option value="essay">Essay breve · videogamedunkey</option>
-  <option value="comedy">Gaming comico · Let’s Game It Out</option>
-</select>
-<div id="format-brief"></div>
 <label for="direction">Direzione</label>
 <textarea id="direction" placeholder="Es. Apri con la reazione al boss e chiudi sul colpo finale"></textarea>
 <label for="duration">Durata desiderata in secondi</label><input id="duration" type="number" min="3" value="30">
