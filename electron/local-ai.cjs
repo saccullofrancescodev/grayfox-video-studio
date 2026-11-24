@@ -2,9 +2,11 @@
 
 const path = require("node:path");
 const fs = require("node:fs/promises");
-const { spawn, execFile } = require("node:child_process");
+const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
-const { app } = require("electron");
+const os = require("node:os");
+const { measureSignals } = require("./media-signals.cjs");
+const { styleFit, pausesToShorten } = require("./edit-style.cjs");
 const { buildEditPlan } = require("./edit-planner.cjs");
 
 const execFileAsync = promisify(execFile);
@@ -15,20 +17,6 @@ function clamp(value, minimum, maximum) {
 
 function overlapSeconds(startA, endA, startB, endB) {
   return Math.max(0, Math.min(endA, endB) - Math.max(startA, startB));
-}
-
-function collectProcessOutput(executable, args, maxChars = 400000) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(executable, args, { windowsHide: true });
-    let stdout = "";
-    let stderr = "";
-    child.stdout.on("data", (chunk) => { stdout = `${stdout}${chunk}`.slice(-maxChars); });
-    child.stderr.on("data", (chunk) => { stderr = `${stderr}${chunk}`.slice(-maxChars); });
-    child.on("error", reject);
-    child.on("close", (code) => code === 0
-      ? resolve({ stdout, stderr })
-      : reject(new Error(stderr || `${path.basename(executable)} exited with code ${code}.`)));
-  });
 }
 
 function parseSceneTimes(log) {
@@ -52,8 +40,10 @@ function buildSignalCandidates({
   finalUse = "",
   direction = "",
   limit = 8,
+  style = null,
+  hasAudio = true,
 }) {
-  const length = clamp(Number(targetLength) || 30, 3, duration);
+  const length = clamp(Number(targetLength) || 30, Math.min(style ? 1 : 3, duration), duration);
   const latestStart = Math.max(0, duration - length);
   const regular = duration <= length
     ? [0]
@@ -76,7 +66,7 @@ function buildSignalCandidates({
       0
     );
     const quietRatio = clamp(quietSeconds / actualLength, 0, 1);
-    const cutRate = cuts / Math.max(actualLength / 60, 0.1);
+    const cutRate = style ? cuts * 60 / actualLength : cuts / Math.max(actualLength / 60, 0.1);
     const pace = clamp(cutRate / 14, 0, 1);
     const clarity = 1 - quietRatio;
     const hook = 1 - (start / Math.max(duration, 1));
@@ -86,25 +76,29 @@ function buildSignalCandidates({
     else score += (1 - Math.abs(pace - 0.55)) * 14;
     if (direct) score += clarity * 10;
     const memeScore = clamp(Math.round(35 + (pace * 35) + (clarity * 20)), 0, 100);
+    const metrics = { cuts, cutRate: Number(cutRate.toFixed(2)), quietRatio: hasAudio ? Number(quietRatio.toFixed(3)) : null };
+    const fit = style ? styleFit(metrics, style) : null;
     return {
       start: Number(start.toFixed(2)),
       end: Number(end.toFixed(2)),
       score: clamp(Math.round(score), 1, 99),
+      styleFit: fit,
       memeScore,
-      metrics: {
-        cuts,
-        cutRate: Number(cutRate.toFixed(2)),
-        quietRatio: Number(quietRatio.toFixed(3)),
-      },
+      metrics,
       title: cuts
         ? `Active sequence with ${cuts} visual change${cuts === 1 ? "" : "s"}`
         : "Continuous visual sequence",
-      note: `${cuts} detected scene changes · ${Math.round(quietRatio * 100)}% quiet audio`,
+      note: hasAudio ? `${cuts} detected scene changes · ${Math.round(quietRatio * 100)}% quiet audio` : `${cuts} detected scene changes · no audio track`,
       memeReason: memeScore >= 65
         ? "Strong visual-change and reaction-window signal."
         : "Moderate meme signal; review the visual beat.",
     };
-  }).sort((a, b) => b.score - a.score).slice(0, limit);
+  }).sort((a, b) => selectionScore(b) - selectionScore(a)).slice(0, limit);
+}
+
+function selectionScore(candidate) {
+  if (candidate.styleFit === null) return candidate.score;
+  return Math.round(0.6 * candidate.score + 0.4 * candidate.styleFit);
 }
 
 async function extractCandidateFrames(sourcePath, candidates, ffmpegPath, temporaryDirectory) {
@@ -155,40 +149,31 @@ Use scores from 0 to 100. Do not invent dialogue or audio. Evaluate visible subj
 }
 
 function createLocalAi({ resolveMediaTool, probeDuration, cleanText }) {
-  async function analyzeVideo(_event, payload) {
+  async function analyzeVideo(_event, payload, style = null) {
     const sourcePath = cleanText(payload?.sourcePath, "", 2000);
     if (!path.isAbsolute(sourcePath)) throw new Error("Choose a local source video before analysis.");
     await fs.access(sourcePath);
     const ffmpegPath = await resolveMediaTool("ffmpeg");
     const ffprobePath = await resolveMediaTool("ffprobe");
     const duration = await probeDuration(sourcePath, ffprobePath);
-    const targetLength = clamp(Number(payload?.targetLength) || 30, 3, duration);
+    const targetLength = clamp(Number(payload?.targetLength) || 30, Math.min(3, duration), duration);
     const mode = payload?.mode === "edit" ? "edit" : "clips";
     const candidateLength = mode === "edit"
-      ? clamp(Number(payload?.segmentLength) || Math.min(12, targetLength / 3), 4, Math.min(20, duration))
+      ? clamp(Number(payload?.segmentLength) || style?.shotSeconds || Math.min(12, targetLength / 3), style ? 1 : 4, Math.min(20, duration))
       : targetLength;
-    const [sceneResult, silenceResult] = await Promise.all([
-      collectProcessOutput(ffmpegPath, [
-        "-hide_banner", "-i", sourcePath,
-        "-vf", "select=gt(scene\\,0.22),showinfo", "-an", "-f", "null", "-",
-      ]),
-      collectProcessOutput(ffmpegPath, [
-        "-hide_banner", "-i", sourcePath,
-        "-af", "silencedetect=noise=-35dB:d=0.35", "-vn", "-f", "null", "-",
-      ]),
-    ]);
-    const sceneTimes = parseSceneTimes(sceneResult.stderr);
-    const silences = parseSilences(silenceResult.stderr, duration);
+    const { sceneTimes, silences, hasAudio } = await measureSignals(ffmpegPath, sourcePath, duration);
     const candidates = buildSignalCandidates({
       duration,
       targetLength: candidateLength,
+      style,
+      hasAudio,
       sceneTimes,
       silences,
       tone: cleanText(payload?.tone, "", 500),
       finalUse: cleanText(payload?.finalUse, "", 100),
       direction: cleanText(payload?.direction, "", 5000),
     });
-    const temporaryDirectory = path.join(app.getPath("temp"), `grayfox-analysis-${process.pid}-${Date.now()}`);
+    const temporaryDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "grayfox-analysis-"));
     let provider = "local-signals";
     let model = null;
     let fallbackReason = null;
@@ -221,9 +206,13 @@ function createLocalAi({ resolveMediaTool, probeDuration, cleanText }) {
     } finally {
       await fs.rm(temporaryDirectory, { recursive: true, force: true }).catch(() => {});
     }
+    if (style) {
+      for (const candidate of candidates) candidate.score = selectionScore(candidate);
+      candidates.sort((a, b) => b.score - a.score);
+    }
     const editPlan = mode === "edit" ? buildEditPlan({
       candidates,
-      silences,
+      silences: pausesToShorten(silences, style),
       sourceDuration: duration,
       desiredDuration: targetLength,
       direction: cleanText(payload?.direction, "", 5000),

@@ -56,3 +56,17 @@ The source file is never modified. Model output is treated as a recommendation; 
 The repository contains the current source. Historical Windows executables are
 stored as GitHub Release assets rather than committed to Git. See
 [`VERSIONS.md`](./VERSIONS.md) for the exact archive inventory and limitations.
+
+## Grayfox per Premiere (anteprima Windows)
+
+Il pannello propone Story Clips e primi montaggi. Un profilo per formato apprende la frequenza dei cambi visivi, la durata tipica delle inquadrature e le pause da export video locali. Riconosce cambi d’immagine anche quando dipendono dal gameplay. I profili descrivono i riferimenti scelti: per valutare la retention servono dati di pubblico separati.
+
+1. Installa Node.js 22 o successivo e rendi disponibili FFmpeg e FFprobe nel PATH, oppure indica i binari con `GRAYFOX_FFMPEG_PATH` e `GRAYFOX_FFPROBE_PATH`. Per la valutazione visiva puoi usare Ollama come descritto sopra.
+2. Dalla cartella del repository esegui `npm run premiere`. Il terminale fornisce un codice valido per quella sessione. Il motore ascolta sul solo loopback di Windows.
+3. In UXP Developer Tool usa **Add Plugin**, seleziona `premiere/manifest.json` e caricalo in Premiere. Apri **Grayfox** e incolla il codice. Premiere 25.6+ supporta analisi e marcatori. **Crea sequenza** usa le subclip di Premiere 26.3+.
+4. Importa nel progetto gli export di riferimento che puoi usare per questo scopo. Seleziona uno o più video dello stesso creator, indica un nome per il profilo (es. *Highlight gaming*) e il creator, poi premi **Impara dai video selezionati**. Ripeti con altri creator mantenendo lo stesso nome profilo. La stessa identica copia conta una volta per profilo. I nomi non distinguono maiuscole e minuscole.
+5. Seleziona un singolo master locale, indica direzione e durata, poi scegli **Trova Story Clips** o **Proponi un primo montaggio**. Il campo profilo vuoto usa l’analisi standard. Ogni proposta mostra intervalli e durata effettiva. Conferma **Aggiungi marcatori** o **Crea sequenza** per applicarla. Il montaggio crea estratti con audio e video nel bin della sorgente e li dispone in una nuova sequenza.
+
+Il motore salva impronte dei file, nomi di creator e profilo, e misure aggregate in `~/.grayfox/premiere-styles.json`. Calcola la mediana dei video per creator e poi la mediana fra creator. L’affinità di ritmo e silenzio contribuisce per il 40% alla selezione insieme al punteggio editoriale di Grayfox. Per il primo montaggio, la durata tipica delle inquadrature orienta le finestre candidate e la pausa tipica orienta l’accorciamento dei silenzi. L’analisi usa il primo flusso audio del file. Usa master completi a frame rate costante, con interpretazione e velocità originali.
+
+Dopo `npm ci`, esegui `npm run test:premiere` per verificare apprendimento, deduplicazione e selezione su file video generati, oltre al collegamento locale. Per il collaudo in Premiere, prova una registrazione con parlato e controlla il primo e l’ultimo frame e il sincronismo audio della sequenza creata.

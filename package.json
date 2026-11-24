@@ -8,6 +8,8 @@
   "private": true,
   "scripts": {
     "start": "electron .",
+    "premiere": "node scripts/premiere.cjs",
+    "test:premiere": "node --test scripts/premiere.test.cjs",
     "preview": "node scripts/preview-server.cjs",
     "deploy:update-local": "electron scripts/deploy-local-update.cjs",
     "rollback:update-local": "electron scripts/rollback-local-update.cjs",
