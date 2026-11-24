@@ -70,3 +70,15 @@ Il pannello propone Story Clips e primi montaggi. Un profilo per formato apprend
 Il motore salva impronte dei file, nomi di creator e profilo, e misure aggregate in `~/.grayfox/premiere-styles.json`. Calcola la mediana dei video per creator e poi la mediana fra creator. L’affinità di ritmo e silenzio contribuisce per il 40% alla selezione insieme al punteggio editoriale di Grayfox. Per il primo montaggio, la durata tipica delle inquadrature orienta le finestre candidate e la pausa tipica orienta l’accorciamento dei silenzi. L’analisi usa il primo flusso audio del file. Usa master completi a frame rate costante, con interpretazione e velocità originali.
 
 Dopo `npm ci`, esegui `npm run test:premiere` per verificare apprendimento, deduplicazione e selezione su file video generati, oltre al collegamento locale. Per il collaudo in Premiere, prova una registrazione con parlato e controlla il primo e l’ultimo frame e il sincronismo audio della sequenza creata.
+
+### Riferimenti dei tre formati editoriali
+
+In **Montaggio → Formato editoriale** puoi scegliere una direzione e aggiungere le tue indicazioni. Ogni formato funziona anche al primo avvio, con il campo **Profilo di montaggio** vuoto. La direzione guida la proposta del modello visivo, mentre il tono entra anche nella selezione basata su scene e audio. Un profilo addestrato con il pulsante **Impara dai video selezionati** può aggiungere le misure dei tuoi riferimenti locali.
+
+| Formato | Esempi pubblici di riferimento | Direzione editoriale |
+| --- | --- | --- |
+| Challenge Souls · Iron Pineapple | [Elden Ring senza attaccare, circa 12,6 milioni di visualizzazioni](https://www.youtube.com/watch?v=yKoJQhB1JAk) e [la run a livello 1, circa 9,7 milioni](https://www.youtube.com/watch?v=lTpR6V6wLYc) | Far capire la regola, selezionare l’ostacolo che impone un cambio di strategia e mostrarne l’esito. |
+| Essay breve · videogamedunkey | [Game Critics, circa 17,6 milioni](https://www.youtube.com/watch?v=lG2dXobAXLI) e [Difficulty in Videogames, circa 16,3 milioni](https://www.youtube.com/watch?v=A4_auMe1HsY) | Sostenere una tesi con una scena precisa e dare il tempo di vedere la prova prima del commento successivo. |
+| Gaming comico · Let’s Game It Out | [Planet Coaster, circa 42 milioni](https://www.youtube.com/watch?v=BvEKky9N1tQ) e [Raft, circa 37,1 milioni](https://www.youtube.com/watch?v=2-uQ70LZEyc) | Rendere comprensibile la meccanica, mostrare come l’esperimento la porta all’assurdo e conservare la reazione. |
+
+La selezione del 24 novembre 2026 usa i conteggi pubblici indicizzati e la pertinenza al formato. Le indicazioni di montaggio sono proposte editoriali. Il tempo di visione e la durata media effettiva richiedono i [rapporti di YouTube Analytics](https://support.google.com/youtube/answer/9313698). I video elencati sono riferimenti per la visione. L’addestramento statistico usa gli export locali scelti per quel fine.

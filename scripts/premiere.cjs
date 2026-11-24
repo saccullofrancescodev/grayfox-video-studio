@@ -83,7 +83,8 @@ async function runJob(kind, input, dbPath) {
   const file = await localFile(input.file);
   const media = await inspect(file);
   const analysis = await analyzeVideo(null, { sourcePath: file, targetLength: input.targetLength,
-    mode: input.mode, direction: input.direction, finalUse: input.mode === "edit" ? "First cut" : "Story clip" }, style);
+    mode: input.mode, direction: input.direction, tone: cleanText(input.tone, "", 100),
+    finalUse: input.mode === "edit" ? "First cut" : "Story clip" }, style);
   return { ...analysis, fps: media.fps, style };
 }
 

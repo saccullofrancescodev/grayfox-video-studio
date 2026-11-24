@@ -122,6 +122,19 @@ test("panel previews first, rounds marker and sequence times and cleans up a ref
     TickTime: { createWithSeconds: time }, Markers: { getMarkers: () => markerOwner }, Marker: { MARKER_TYPE_COMMENT: "Comment" } };
   const context = vm.createContext({ document, require: (name) => name === "premierepro" ? host : { entrypoints: { setup() {} } } });
   vm.runInContext(await fs.readFile(path.join(dir, "panel.js"), "utf8"), context);
+  const format = document.getElementById("format");
+  const direction = document.getElementById("direction");
+  direction.value = "Conserva la mia reazione.";
+  context.bind();
+  for (const key of ["challenge", "essay", "comedy", "custom"]) {
+    format.value = key;
+    format.dispatchEvent(new dom.window.Event("change"));
+    const brief = context.editorialBrief();
+    assert.ok(brief.direction.endsWith(direction.value));
+    assert.equal(Boolean(brief.tone), key !== "custom");
+    assert.ok(brief.direction.startsWith(document.getElementById("format-brief").textContent));
+  }
+  assert.equal(context.editorialBrief().direction, direction.value);
   context.showProposal(source, ranges, 25, "Review", "Measured");
   assert.equal(document.querySelectorAll("#results button").length, 2);
   assert.equal(markerItems.length + binItems.length, 0);

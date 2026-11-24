@@ -171,6 +171,30 @@ function showProposal(source, ranges, fps, title, note) {
   }
 }
 
+const formats = {
+  challenge: {
+    tone: "action, suspense",
+    brief: "Apri con la regola della run e il primo ostacolo che la mette alla prova. Privilegia il tentativo in cui cambia la strategia e mostra l’esito.",
+  },
+  essay: {
+    tone: "thoughtful, clear",
+    brief: "Costruisci il pezzo attorno a una tesi. Accosta a ogni affermazione una scena che permetta di verificarla e conserva il tempo necessario per leggere l’esempio.",
+  },
+  comedy: {
+    tone: "funny, reveal",
+    brief: "Mostra come funziona normalmente la meccanica, poi il primo esperimento assurdo. Conserva la conseguenza più sorprendente e lascia spazio alla reazione.",
+  },
+};
+
+function editorialBrief() {
+  const format = formats[$("format").value];
+  const custom = $("direction").value.trim();
+  return {
+    direction: [format?.brief, custom].filter(Boolean).join("\n"),
+    tone: format?.tone || "",
+  };
+}
+
 async function analyze(mode) {
   const clips = await selection();
   if (clips.length !== 1) throw Error("Seleziona un solo video da montare.");
@@ -179,7 +203,7 @@ async function analyze(mode) {
   const [source] = clips;
   $("results").textContent = "";
   status("Analisi di " + source.item.name + "…");
-  const res = await job("analyze", { mode, targetLength, file: source.file, direction: $("direction").value, profile: $("profile").value.trim() });
+  const res = await job("analyze", { mode, targetLength, file: source.file, ...editorialBrief(), profile: $("profile").value.trim() });
   const provider = res.provider === "ollama-vision" ? res.model : "segnali video e audio";
   status(source.item.name + " · " + provider + (res.style ? " · " + description(res.style) : ""));
   if (mode === "edit") {
@@ -196,6 +220,8 @@ async function analyze(mode) {
 }
 
 function bind() {
+  $("format").onchange = () => { $("format-brief").textContent = formats[$("format").value]?.brief || ""; };
+  $("format").onchange();
   $("train").onclick = () => perform(train);
   $("clips").onclick = () => perform(() => analyze("clips"));
   $("edit").onclick = () => perform(() => analyze("edit"));

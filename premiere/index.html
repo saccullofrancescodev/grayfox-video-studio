@@ -6,7 +6,7 @@
 body { padding: 16px; overflow: auto; color: var(--uxp-host-text-color); font-family: system-ui, sans-serif; }
 section { margin-bottom: 20px; }
 h2 { font-size: 16px; margin: 0 0 8px; }
-label, input, textarea { display: block; width: 100%; }
+label, input, textarea, select { display: block; width: 100%; }
 label { margin: 8px 0 3px; }
 input, textarea { padding: 6px; }
 button { min-height: 36px; margin: 6px 4px 0 0; }
@@ -32,6 +32,14 @@ button:focus, input:focus, textarea:focus { outline: 2px solid #c41e1e; }
 </section>
 <section>
 <h2>Montaggio</h2>
+<label for="format">Formato editoriale</label>
+<select id="format">
+  <option value="custom" selected>Personalizzato</option>
+  <option value="challenge">Challenge Souls · Iron Pineapple</option>
+  <option value="essay">Essay breve · videogamedunkey</option>
+  <option value="comedy">Gaming comico · Let’s Game It Out</option>
+</select>
+<div id="format-brief"></div>
 <label for="direction">Direzione</label>
 <textarea id="direction" placeholder="Es. Apri con la reazione al boss e chiudi sul colpo finale"></textarea>
 <label for="duration">Durata desiderata in secondi</label><input id="duration" type="number" min="3" value="30">
