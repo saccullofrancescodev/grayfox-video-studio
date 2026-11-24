@@ -56,3 +56,11 @@ The source file is never modified. Model output is treated as a recommendation; 
 The repository contains the current source. Historical Windows executables are
 stored as GitHub Release assets rather than committed to Git. See
 [`VERSIONS.md`](./VERSIONS.md) for the exact archive inventory and limitations.
+
+## Grayfox per Premiere
+
+**Un plugin open source di Francesco Saccullo (Miura).** Il pannello Windows propone clip e primi montaggi per challenge Souls, critica breve e gaming comico. I tre formati hanno anche una variante per le Stories Instagram. Per dare priorità ai riferimenti verticali puoi inserire le visualizzazioni dagli Insights.
+
+Segui la [guida del plugin](./premiere/README.md) per avviare il motore locale e caricare il pannello. Con Git installato, `npm run pack:premiere` crea `grayfox-premiere-source.zip` usando i file dell’ultimo commit. L’archivio contiene il pannello, il motore necessario, le istruzioni e i crediti.
+
+La [licenza Apache 2.0](./premiere/LICENSE) si applica al plugin e ai moduli elencati nella [guida](./premiere/README.md#licenza-e-crediti). Per l’attribuzione vedi [NOTICE](./premiere/NOTICE) e i [metadati di citazione](./premiere/CITATION.cff).

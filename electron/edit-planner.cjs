@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Francesco Saccullo
+// SPDX-License-Identifier: Apache-2.0
 "use strict";
 
 function clamp(value, minimum, maximum) {

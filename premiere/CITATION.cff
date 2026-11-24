@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "To credit Grayfox per Premiere, use the following citation."
+title: "Grayfox per Premiere"
+type: software
+authors:
+  - family-names: Saccullo
+    given-names: Francesco
+    website: "https://github.com/MiuraChan"
+license: Apache-2.0
+repository-code: "https://github.com/MiuraChan/grayfox-video-studio"
